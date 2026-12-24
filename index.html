@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ŞileKampüs: Enerji Avcısı | 3B Işık Üniversitesi Kampüs Oyunu</title>
+    <meta name="description" content="Işık Üniversitesi Şile Kampüsü'nde geçen 3B enerji toplama ve görev tamamlama oyunu. Three.js, GSAP, Leaflet ve Chart.js ile tarayıcıda anında oyna.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230A0F1F'/%3E%3Cpath d='M13 2L4 14h7l-1 8 9-12h-7l1-8z' fill='%23FEE440' stroke='%2300F5D4' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <!-- Google Fonts: Space Grotesk & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+    <!-- Proje Stilleri -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Three.js ES Module Import Map -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+        }
+    }
+    </script>
+
+    <!-- GSAP + ScrollTrigger & Chart.js & Leaflet JS -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+    <!-- Preloader -->
+    <div id="preloader" class="preloader" aria-live="polite">
+        <div class="preloader-inner">
+            <div class="preloader-badge" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                    <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#FEE440" stroke="#00F5D4" stroke-width="1.3" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="preloader-title">ŞileKampüs: <span>Enerji Avcısı</span></div>
+            <div class="preloader-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="preloader-fill" class="preloader-fill"></div>
+            </div>
+            <p id="preloader-text" class="preloader-text">Kampüs Yükleniyor...</p>
+        </div>
+    </div>
+
+    <!-- Sabit Glassmorphism Navbar -->
+    <header id="navbar" class="navbar">
+        <div class="nav-container">
+            <a href="#story" class="nav-brand" aria-label="ŞileKampüs Ana Sayfa">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#FEE440" stroke="#00F5D4" stroke-width="1.4" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">Şile<em>Kampüs</em></span>
+                    <span class="brand-sub">Şile Kampüsü 3B</span>
+                </div>
+            </a>
+
+            <nav aria-label="Ana Navigasyon">
+                <ul id="nav-links" class="nav-links">
+                    <li><a href="#story" class="nav-link active" data-section="story">Hikâye</a></li>
+                    <li><a href="#game-section" class="nav-link" data-section="game-section">3B Oyun</a></li>
+                    <li><a href="#map-section" class="nav-link" data-section="map-section">Görev Haritası</a></li>
+                    <li><a href="#stats-section" class="nav-link" data-section="stats-section">Skor Analitiği</a></li>
+                </ul>
+            </nav>
+
+            <div class="nav-actions">
+                <button id="btn-jump-game" class="btn-nav-cta" type="button">Oyuna Atla</button>
+                <button id="btn-sound-toggle" class="btn-icon" type="button" aria-label="Sesi Kapat" title="Sesi Aç / Kapat">
+                    <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                    <svg id="icon-sound-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <line x1="23" y1="9" x2="17" y2="15"/>
+                        <line x1="17" y1="9" x2="23" y2="15"/>
+                    </svg>
+                </button>
+                <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Menüyü Aç" aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- ================================================================
+             BÖLÜM 1: GSAP + ScrollTrigger "Elektrikler Kesiliyor" Hikâyesi
+             ================================================================ -->
+        <section id="story" class="story-section" aria-label="Giriş Hikâyesi">
+            <div class="story-sticky">
+                <div class="story-sky"></div>
+                <div id="story-sky-storm" class="story-sky-storm"></div>
+                <div id="story-stars" class="story-stars" aria-hidden="true"></div>
+                <div id="story-moon" class="story-moon" aria-hidden="true"></div>
+                <div id="story-glow" class="story-glow" aria-hidden="true"></div>
+
+                <div class="story-brand-header">
+                    <span class="story-kicker">Işık Üniversitesi • Şile Kampüsü</span>
+                    <h1 class="story-hero-title">ŞileKampüs: <span>Enerji Avcısı</span></h1>
+                </div>
+
+                <div class="story-copy-layer">
+                    <article id="story-beat-1" class="story-beat">
+                        <span class="beat-time">20:45 • ACİL DURUM</span>
+                        <h2>Saat 20:45 — Şile Kampüsü'nde ana şebeke çöktü.</h2>
+                        <p>Akşam dersleri sürerken binalar birer birer karanlığa gömülüyor.</p>
+                    </article>
+
+                    <article id="story-beat-2" class="story-beat">
+                        <span class="beat-time">KRİTİK SEVİYE</span>
+                        <h2>LMF, AMF ve DK binalarının enerjisi hızla tükeniyor...</h2>
+                        <p>Yemekhane'deki yedek batarya tek çıkış yolu. Zaman daralıyor.</p>
+                    </article>
+
+                    <article id="story-beat-3" class="story-beat">
+                        <span class="beat-time">GÖREV BAŞLIYOR</span>
+                        <h2>Küreleri topla, jeneratörleri çalıştır ve kampüsü aydınlat!</h2>
+                        <p>Kampüsü baştan sona koş, enerji kürelerini yakala ve şebekeyi geri getir.</p>
+                    </article>
+
+                    <div id="story-cta-wrap" class="story-cta-wrap">
+                        <button id="btn-hero-start" class="btn-hero-start" type="button">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <polygon points="5 3 19 12 5 21 5 3"/>
+                            </svg>
+                            OYUNA BAŞLA
+                        </button>
+                        <span class="story-cta-sub">WASD / Ok Tuşları • SHIFT Koş • SPACE Zıpla • Fare ile Kamera</span>
+                    </div>
+                </div>
+
+                <!-- Şile Kampüsü Bina Silüeti (Temiz SVG + Sönen Sarı Pencereler) -->
+                <div class="story-silhouette" aria-hidden="true">
+                    <svg id="campus-svg" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice">
+                        <!-- Uzak tepeler / Şile orman hattı -->
+                        <path d="M0,255 Q180,205 360,242 T720,230 T1080,218 T1440,248 L1440,320 L0,320 Z" fill="#091124"/>
+                        <!-- Bina silüetleri -->
+                        <!-- Sol: Yurtlar -->
+                        <rect x="65" y="128" width="128" height="192" rx="4" fill="#0d172e"/>
+                        <rect x="85" y="114" width="88" height="14" rx="2" fill="#13203d"/>
+                        <!-- Yemekhane -->
+                        <rect x="218" y="182" width="150" height="138" rx="4" fill="#101c36"/>
+                        <polygon points="218,182 293,152 368,182" fill="#162544"/>
+                        <!-- Sosyal -->
+                        <rect x="394" y="162" width="124" height="158" rx="4" fill="#0e1932"/>
+                        <!-- LMF Laboratuvar -->
+                        <rect x="546" y="102" width="194" height="218" rx="4" fill="#111f3d"/>
+                        <rect x="564" y="88" width="158" height="14" rx="2" fill="#182a4f"/>
+                        <!-- SFL -->
+                        <rect x="768" y="152" width="136" height="168" rx="4" fill="#0f1b34"/>
+                        <!-- AMF -->
+                        <rect x="932" y="118" width="176" height="202" rx="4" fill="#111e3a"/>
+                        <path d="M932,118 Q1020,86 1108,118 Z" fill="#17284a"/>
+                        <!-- DK -->
+                        <rect x="1136" y="138" width="152" height="182" rx="4" fill="#0f1c36"/>
+                        <!-- Sağ ağaç silüetleri -->
+                        <polygon points="1316,250 1340,185 1364,250" fill="#0a1626"/>
+                        <polygon points="1348,260 1378,170 1408,260" fill="#0c1b2e"/>
+                        <polygon points="18,260 40,192 62,260" fill="#0a1626"/>
+
+                        <!-- Pencere Katmanı (soldan sağa dalga halinde sönecek) -->
+                        <g id="story-windows" fill="#FEE440">
+                            <!-- Yurtlar -->
+                            <rect class="win" data-col="1" x="86" y="148" width="16" height="20" rx="2"/>
+                            <rect class="win" data-col="2" x="116" y="148" width="16" height="20" rx="2"/>
+                            <rect class="win" data-col="3" x="146" y="148" width="16" height="20" rx="2"/>
+                            <rect class="win" data-col="1" x="86" y="184" width="16" height="20" rx="2"/>
+                            <rect class="win" data-col="2" x="116" y="184" width="16" height="20" rx="2"/>
+                            <rect class="win" data-col="3" x="146" y="184" width="16" height="20" rx="2"/>
+                            <rect class="win" data-col="2" x="116" y="220" width="16" height="20" rx="2"/>
+                            <rect class="win" data-col="3" x="146" y="220" width="16" height="20" rx="2"/>
+                            <!-- Yemekhane -->
+                            <rect class="win" data-col="4" x="238" y="206" width="22" height="26" rx="2"/>
+                            <rect class="win" data-col="5" x="272" y="206" width="22" height="26" rx="2"/>
+                            <rect class="win" data-col="6" x="306" y="206" width="22" height="26" rx="2"/>
+                            <rect class="win" data-col="7" x="336" y="206" width="16" height="26" rx="2"/>
+                            <rect class="win" data-col="5" x="256" y="250" width="76" height="22" rx="3" opacity="0.88"/>
+                            <!-- Sosyal -->
+                            <rect class="win" data-col="8" x="414" y="184" width="22" height="22" rx="2"/>
+                            <rect class="win" data-col="9" x="448" y="184" width="22" height="22" rx="2"/>
+                            <rect class="win" data-col="10" x="482" y="184" width="18" height="22" rx="2"/>
+                            <rect class="win" data-col="9" x="414" y="224" width="22" height="22" rx="2"/>
+                            <rect class="win" data-col="10" x="462" y="224" width="38" height="22" rx="2"/>
+                            <!-- LMF -->
+                            <rect class="win" data-col="11" x="570" y="124" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="12" x="608" y="124" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="13" x="646" y="124" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="14" x="684" y="124" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="11" x="570" y="162" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="12" x="608" y="162" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="13" x="646" y="162" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="14" x="684" y="162" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="12" x="570" y="200" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="13" x="646" y="200" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="14" x="684" y="200" width="24" height="22" rx="2"/>
+                            <rect class="win" data-col="13" x="608" y="242" width="62" height="28" rx="3" opacity="0.85"/>
+                            <!-- SFL -->
+                            <rect class="win" data-col="15" x="790" y="176" width="20" height="22" rx="2"/>
+                            <rect class="win" data-col="16" x="826" y="176" width="20" height="22" rx="2"/>
+                            <rect class="win" data-col="17" x="862" y="176" width="20" height="22" rx="2"/>
+                            <rect class="win" data-col="16" x="790" y="216" width="20" height="22" rx="2"/>
+                            <rect class="win" data-col="17" x="862" y="216" width="20" height="22" rx="2"/>
+                            <!-- AMF -->
+                            <rect class="win" data-col="18" x="954" y="140" width="26" height="22" rx="2"/>
+                            <rect class="win" data-col="19" x="994" y="140" width="26" height="22" rx="2"/>
+                            <rect class="win" data-col="20" x="1034" y="140" width="26" height="22" rx="2"/>
+                            <rect class="win" data-col="21" x="1068" y="140" width="20" height="22" rx="2"/>
+                            <rect class="win" data-col="19" x="954" y="178" width="26" height="22" rx="2"/>
+                            <rect class="win" data-col="20" x="994" y="178" width="66" height="22" rx="2"/>
+                            <rect class="win" data-col="21" x="994" y="218" width="26" height="22" rx="2"/>
+                            <rect class="win" data-col="22" x="1034" y="218" width="26" height="22" rx="2"/>
+                            <!-- DK -->
+                            <rect class="win" data-col="23" x="1158" y="162" width="22" height="20" rx="2"/>
+                            <rect class="win" data-col="24" x="1196" y="162" width="22" height="20" rx="2"/>
+                            <rect class="win" data-col="25" x="1234" y="162" width="22" height="20" rx="2"/>
+                            <rect class="win" data-col="24" x="1158" y="198" width="22" height="20" rx="2"/>
+                            <rect class="win" data-col="25" x="1196" y="198" width="22" height="20" rx="2"/>
+                            <rect class="win" data-col="26" x="1234" y="198" width="22" height="20" rx="2"/>
+                            <rect class="win" data-col="25" x="1196" y="234" width="22" height="20" rx="2"/>
+                        </g>
+
+                        <!-- Zemin -->
+                        <rect x="0" y="294" width="1440" height="26" fill="#060b16"/>
+                        <!-- Küçük kampüs isim etiketleri -->
+                        <g font-family="Space Grotesk, sans-serif" font-size="11" font-weight="600" fill="#94A3B8" text-anchor="middle" opacity="0.72">
+                            <text x="129" y="311">YURT</text>
+                            <text x="293" y="311">YEMEKHANE</text>
+                            <text x="456" y="311">SOSYAL</text>
+                            <text x="643" y="311">LMF</text>
+                            <text x="836" y="311">SFL</text>
+                            <text x="1020" y="311">AMF</text>
+                            <text x="1212" y="311">DK</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <div id="story-scroll-hint" class="story-scroll-hint" aria-hidden="true">
+                    <div class="scroll-mouse"></div>
+                    <span>Aşağı Kaydır</span>
+                </div>
+
+                <button id="story-skip-btn" class="story-skip-btn" type="button">Hikâyeyi Atla →</button>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             BÖLÜM 2: Three.js 3B Şile Kampüsü Oyun Alanı
+             ================================================================ -->
+        <section id="game-section" class="game-section" aria-label="3B Kampüs Oyunu">
+            <canvas id="game-canvas" tabindex="0" aria-label="Şile Kampüsü 3B Oyun Ekranı"></canvas>
+
+            <!-- Oyun Başlangıç Overlay -->
+            <div id="game-overlay" class="game-overlay">
+                <div class="game-start-card glass-panel">
+                    <h2>Enerjiyi <span>Geri Getir</span></h2>
+                    <p>Işık Üniversitesi Şile Kampüsü karanlığa gömüldü. Süre dolmadan görevleri tamamla ve tüm binaları yeniden aydınlat.</p>
+                    <div class="start-rules">
+                        <div class="start-rule-item">
+                            <strong>90 sn</strong>
+                            <span>Başlangıç Süresi</span>
+                        </div>
+                        <div class="start-rule-item">
+                            <strong>12 Küre</strong>
+                            <span>+25 Puan / Adet</span>
+                        </div>
+                        <div class="start-rule-item">
+                            <strong>3 Görev</strong>
+                            <span>Tam Aydınlanma</span>
+                        </div>
+                    </div>
+                    <button id="btn-start-game" class="btn-primary" type="button">Oyunu Başlat</button>
+                </div>
+            </div>
+
+            <!-- Oyun İçi HUD -->
+            <div class="hud-layer" aria-live="polite">
+                <div class="hud-top-row">
+                    <!-- Üst Sol: Skor & Küre -->
+                    <div class="hud-stats glass-panel">
+                        <div class="hud-stat">
+                            <span class="hud-stat-label">Enerji / Skor</span>
+                            <span id="hud-score" class="hud-stat-value">0</span>
+                        </div>
+                        <div class="hud-stat">
+                            <span class="hud-stat-label">Küre</span>
+                            <span id="hud-orbs" class="hud-stat-value orbs">0/12</span>
+                        </div>
+                    </div>
+
+                    <!-- Üst Orta: Aktif Görev Kartı -->
+                    <div class="hud-mission glass-panel">
+                        <div class="hud-mission-top">
+                            <span id="mission-step-tag" class="mission-step-tag">Görev 1 / 3</span>
+                            <span id="mission-reward-tag" class="mission-reward-tag">+100 Puan, +20 sn</span>
+                        </div>
+                        <div id="mission-title" class="hud-mission-title">Yemekhane önündeki ana bataryayı al</div>
+                        <div class="hud-mission-progress">
+                            <div id="mission-progress-fill" class="hud-mission-fill"></div>
+                        </div>
+                    </div>
+
+                    <!-- Üst Sağ: Kronometre -->
+                    <div id="hud-timer-box" class="hud-timer glass-panel">
+                        <span class="hud-stat-label">Kalan Süre</span>
+                        <div id="hud-timer" class="hud-timer-value">01:30.0</div>
+                    </div>
+                </div>
+
+                <!-- Geçici Görev Bildirim Bannerı -->
+                <div id="mission-toast" class="mission-toast" role="status">
+                    <div id="mission-toast-title" class="mission-toast-title">GÖREV TAMAMLANDI</div>
+                    <div id="mission-toast-sub" class="mission-toast-sub"></div>
+                </div>
+
+                <!-- Sol Alt: Canlı Canvas Mini Harita -->
+                <div class="hud-minimap" aria-label="Kampüs Mini Haritası">
+                    <canvas id="minimap-canvas" width="160" height="160"></canvas>
+                    <span class="minimap-north">K</span>
+                </div>
+
+                <!-- Mobil Dokunmatik Kontroller -->
+                <div class="touch-controls" aria-label="Dokunmatik Oyun Kontrolleri">
+                    <div class="touch-pad">
+                        <span></span>
+                        <button class="touch-btn" data-key="KeyW" type="button" aria-label="İleri">W</button>
+                        <span></span>
+                        <button class="touch-btn" data-key="KeyA" type="button" aria-label="Sol">A</button>
+                        <button class="touch-btn" data-key="KeyS" type="button" aria-label="Geri">S</button>
+                        <button class="touch-btn" data-key="KeyD" type="button" aria-label="Sağ">D</button>
+                    </div>
+                    <button class="touch-btn touch-jump" data-key="Space" type="button" aria-label="Zıpla">Zıpla</button>
+                </div>
+
+                <!-- Alt Orta: Tuş İpuçları -->
+                <div class="hud-hints" aria-hidden="true">
+                    <span><kbd>WASD</kbd>Yürü</span>
+                    <span><kbd>SHIFT</kbd>Koş</span>
+                    <span><kbd>SPACE</kbd>Zıpla</span>
+                    <span><kbd>Fare</kbd>Kamera</span>
+                </div>
+
+                <!-- Alt Sağ: Yakın Bina Etiketi & Kıyafet Rengi -->
+                <div class="hud-bottom-right">
+                    <div class="nearby-badge glass-subtle">
+                        <span class="nearby-dot" aria-hidden="true"></span>
+                        <span id="nearby-building">Kampüs Meydanı</span>
+                    </div>
+                    <div class="outfit-picker glass-subtle" role="group" aria-label="Kıyafet Rengi">
+                        <span class="outfit-label">Kıyafet</span>
+                        <div id="outfit-buttons" style="display:flex; gap:7px;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             BÖLÜM 3: Leaflet + OpenStreetMap Gerçek Şile Kampüsü Görev Haritası
+             ================================================================ -->
+        <section id="map-section" class="content-section" aria-label="Gerçek Şile Kampüsü Görev Haritası">
+            <div class="section-header">
+                <div>
+                    <p class="section-eyebrow">Gerçek Konum • 41.1680°N, 29.5630°E</p>
+                    <h2 class="section-title">Şile Kampüsü Görev Haritası</h2>
+                    <p class="section-subtitle">Binalara tıklayarak görev detaylarını ve kazanabileceğin enerji puanlarını incele. Kesikli rota çizgisi ana görev sırasını gösterir.</p>
+                </div>
+            </div>
+
+            <div class="map-layout">
+                <div class="map-frame glass-panel">
+                    <div id="campus-map" aria-label="OpenStreetMap Şile Kampüsü Haritası"></div>
+                </div>
+
+                <aside class="map-sidebar glass-panel">
+                    <h3>Görev Rotası</h3>
+                    <ul id="map-route-list" class="route-list"></ul>
+
+                    <div class="map-legend">
+                        <div class="legend-row">
+                            <span class="legend-line" aria-hidden="true"></span>
+                            <span>Ana Görev Rotası (YMK → LMF → AMF → DK)</span>
+                        </div>
+                        <div class="legend-row">
+                            <span style="width:12px;height:12px;border-radius:50%;background:var(--cyan);display:inline-block;"></span>
+                            <span>Etkileşimli kampüs binası noktası</span>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             BÖLÜM 4: Chart.js Skor ve Enerji Analitiği
+             ================================================================ -->
+        <section id="stats-section" class="content-section" aria-label="Skor ve Enerji Analitiği">
+            <div class="section-header">
+                <div>
+                    <p class="section-eyebrow">Oturum Performansı • Canlı localStorage</p>
+                    <h2 class="section-title">Skor &amp; Enerji Analitiği</h2>
+                    <p class="section-subtitle">Gerçek oyun skorların tarayıcı belleğine kaydedilir ve örnek kampüs oturumlarıyla anlık olarak karşılaştırılır.</p>
+                </div>
+
+                <div class="stats-controls" role="group" aria-label="Grafik Kontrolleri">
+                    <button class="chart-btn active" data-chart-type="bar" type="button">Sütun (Bar)</button>
+                    <button class="chart-btn" data-chart-type="line" type="button">Çizgi (Line)</button>
+                    <button class="chart-btn" data-chart-type="pie" type="button">Pasta (Pie)</button>
+                    <button id="btn-simulate-data" class="chart-btn sim" type="button">Rastgele Veri Simüle Et</button>
+                </div>
+            </div>
+
+            <div class="stats-summary-grid">
+                <div class="summary-card glass-panel">
+                    <div class="label">En Yüksek Skor</div>
+                    <div id="stat-best-score" class="value cyan">0</div>
+                </div>
+                <div class="summary-card glass-panel">
+                    <div class="label">Ortalama Skor</div>
+                    <div id="stat-avg-score" class="value yellow">0</div>
+                </div>
+                <div class="summary-card glass-panel">
+                    <div class="label">Toplam Küre</div>
+                    <div id="stat-total-orbs" class="value blue">0</div>
+                </div>
+                <div class="summary-card glass-panel">
+                    <div class="label">Oturum Sayısı</div>
+                    <div id="stat-session-count" class="value purple">0</div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-card glass-panel">
+                    <div class="chart-card-head">
+                        <h3 id="primary-chart-title">Oturum Bazlı Skor Dağılımı</h3>
+                        <span id="primary-chart-meta">Bar Grafik</span>
+                    </div>
+                    <div class="chart-canvas-wrap">
+                        <canvas id="scores-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card glass-panel">
+                    <div class="chart-card-head">
+                        <h3>Enerji Küresi &amp; Süre Analizi</h3>
+                        <span>Küre (adet) • Süre (sn)</span>
+                    </div>
+                    <div class="chart-canvas-wrap">
+                        <canvas id="breakdown-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Oyun Sonu Sonuç Modalı -->
+    <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card glass-panel">
+            <div id="modal-badge" class="modal-badge">Kampüs Kahramanı</div>
+            <h2 id="modal-title" class="modal-title">Kampüs Aydınlandı!</h2>
+            <p id="modal-subtitle" class="modal-subtitle">Tüm jeneratörler aktif edildi ve Şile Kampüsü yeniden parlıyor.</p>
+
+            <div class="modal-metrics">
+                <div class="modal-metric">
+                    <div class="label">Toplam Skor</div>
+                    <div id="modal-score" class="value">0</div>
+                </div>
+                <div class="modal-metric">
+                    <div class="label">Toplanan Küre</div>
+                    <div id="modal-orbs" class="value">0/12</div>
+                </div>
+                <div class="modal-metric">
+                    <div class="label">Harcanan Süre</div>
+                    <div id="modal-time" class="value">0 sn</div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button id="btn-play-again" class="btn-primary" type="button">Tekrar Oyna</button>
+                <button id="btn-view-stats" class="btn-secondary" type="button">Skor Analitiğini Gör</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <p><strong>ŞileKampüs: Enerji Avcısı</strong> — Işık Üniversitesi Şile Kampüsü için Three.js, GSAP, Leaflet ve Chart.js ile geliştirildi.</p>
+    </footer>
+
+    <!-- Uygulama Giriş Noktası (ES Modules) -->
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
